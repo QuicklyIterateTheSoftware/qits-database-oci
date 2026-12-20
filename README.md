@@ -114,6 +114,43 @@ cache:
 The container name is the wire alias, so it resolves for peers the moment it is up and dependents
 reconnect on their own.
 
+## Statistics: pg_stat_statements and I/O timing
+
+Since qits-4268 the server starts with two more flags, for `qits-database-service`:
+
+- `shared_preload_libraries=pg_stat_statements` collects time and call counts per statement, for
+  the whole cluster. The defaults stay: `pg_stat_statements.track=top` and
+  `pg_stat_statements.max=5000`, which is enough for a top 20 per database.
+- `track_io_timing=on` adds block read and write times to `pg_stat_statements` and
+  `pg_stat_database`.
+
+**A deploy of this change restarts the platform database.** A preload library loads only at server
+start, so there is no reload path. With `update_order: stop-first` every consumer loses its
+connections for a few seconds and reconnects (DB patience). Pick the moment for the deploy.
+
+### Who may run `CREATE EXTENSION pg_stat_statements`
+
+The library collects as soon as the server starts. The view to read it is an extension object, so
+one database needs `CREATE EXTENSION pg_stat_statements`. Measured on this image (Postgres 18.4,
+extension 1.12):
+
+- **Only a superuser may create it.** Its control file has no `trusted = true`, so the owner of a
+  database is refused: `permission denied to create extension "pg_stat_statements"`, hint `Must be
+  superuser to create this extension.` A `resources: postgresql:<name>` owner role cannot do it.
+- **One database is enough.** The view shows the statements of every database, with `dbid`. A
+  reader connects to the database that holds the extension and filters by `dbid`.
+- **A reader needs `pg_monitor`** (through its member `pg_read_all_stats`). Any role may select
+  from the view, but without that role the `query` text of other roles' statements reads
+  `<insufficient privilege>`. With `pg_monitor` the texts are visible.
+
+Recommendation: qits-deployments holds the superuser connection, so it runs
+`CREATE EXTENSION IF NOT EXISTS pg_stat_statements` in the `postgres` database when it provisions
+the monitoring role (the `pg_monitor` role for qits-database-service). The statement is idempotent,
+so it is safe on every deploy. qits-database-service then reads `pg_stat_statements` from the
+`postgres` database with its `pg_monitor` role, and never needs a superuser. This image has no init
+scripts, and keeps none: they run only on an empty data directory, which the live platform does not
+have.
+
 ## Rotating a password
 
 `POSTGRES_PASSWORD` only applies at initdb, on a **fresh** data directory. Changing it on a running

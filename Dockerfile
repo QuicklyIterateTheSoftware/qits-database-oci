@@ -33,6 +33,18 @@ ENV POSTGRES_PASSWORD=qits-poc
 #                                     swarm rolled the deploy back (qits-edge twice and
 #                                     qits-workspaces once, 2026-09-27; ticket qits-522). ~10 MB per
 #                                     backend worst case, so 300 fits the 16 GB host with room.
+#   shared_preload_libraries=pg_stat_statements
+#                                     per-statement time and call counts for the whole cluster,
+#                                     read by qits-database-service (qits-4268). A preload library
+#                                     loads only at server start, so changing it needs a restart.
+#                                     The view also needs `CREATE EXTENSION pg_stat_statements` in
+#                                     one database, run by a superuser; see README.md. The defaults
+#                                     stay: track=top (only top-level statements, not those run
+#                                     inside functions) and max=5000 distinct statements, enough
+#                                     for a top-20 per database.
+#   track_io_timing=on                block read and write time in pg_stat_statements and
+#                                     pg_stat_database. The cost is a clock read per I/O, which is
+#                                     small on a modern kernel clock source.
 # Nothing else is configured here, and there are no init scripts: roles and databases are created
 # by qits-deployments' `resources:` provisioning, not by this image.
 CMD ["postgres", \
@@ -40,4 +52,6 @@ CMD ["postgres", \
      "-c", "max_wal_size=1GB", \
      "-c", "wal_compression=lz4", \
      "-c", "checkpoint_completion_target=0.9", \
-     "-c", "max_connections=300"]
+     "-c", "max_connections=300", \
+     "-c", "shared_preload_libraries=pg_stat_statements", \
+     "-c", "track_io_timing=on"]
