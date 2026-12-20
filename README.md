@@ -116,13 +116,17 @@ reconnect on their own.
 
 ## Statistics: pg_stat_statements and I/O timing
 
-Since qits-4268 the server starts with two more flags, for `qits-database-service`:
+Since qits-4268 the server starts with three more flags, for `qits-database-service`:
 
 - `shared_preload_libraries=pg_stat_statements` collects time and call counts per statement, for
   the whole cluster. The defaults stay: `pg_stat_statements.track=top` and
   `pg_stat_statements.max=5000`, which is enough for a top 20 per database.
 - `track_io_timing=on` adds block read and write times to `pg_stat_statements` and
   `pg_stat_database`.
+- `pg_stat_statements.track_utility=off` keeps utility statements (DDL and similar) out of the
+  view. Postgres stores them with their literal text, so a `CREATE ROLE … PASSWORD '…'` from
+  qits-deployments' provisioning would show the password to any `pg_monitor` role. With the flag
+  off, no credential reaches the view.
 
 **A deploy of this change restarts the platform database.** A preload library loads only at server
 start, so there is no reload path. With `update_order: stop-first` every consumer loses its

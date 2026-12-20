@@ -45,6 +45,12 @@ ENV POSTGRES_PASSWORD=qits-poc
 #   track_io_timing=on                block read and write time in pg_stat_statements and
 #                                     pg_stat_database. The cost is a clock read per I/O, which is
 #                                     small on a modern kernel clock source.
+#   pg_stat_statements.track_utility=off
+#                                     do not record utility statements. These include DDL such as
+#                                     `CREATE ROLE … PASSWORD '…'`, which qits-deployments'
+#                                     provisioning runs. Postgres stores a utility statement with
+#                                     its literal text, so the password would be readable by any
+#                                     `pg_monitor` role. Off keeps credentials out of the view.
 # Nothing else is configured here, and there are no init scripts: roles and databases are created
 # by qits-deployments' `resources:` provisioning, not by this image.
 CMD ["postgres", \
@@ -54,4 +60,5 @@ CMD ["postgres", \
      "-c", "checkpoint_completion_target=0.9", \
      "-c", "max_connections=300", \
      "-c", "shared_preload_libraries=pg_stat_statements", \
-     "-c", "track_io_timing=on"]
+     "-c", "track_io_timing=on", \
+     "-c", "pg_stat_statements.track_utility=off"]
