@@ -8,8 +8,8 @@
 # and a database, drop a kept copy) in a one-shot container of this image on qits-private.
 application: qits-oci-postgresql-private
 
-# The image keeps its old name, qits/qits-oci-postgresql (see release.yml).
-image: qits-oci-postgresql
+# No `image:` key. The deployer uses the application name, so the image is
+# qits/qits-oci-postgresql-private (see release.yml).
 
 exposure: private
 

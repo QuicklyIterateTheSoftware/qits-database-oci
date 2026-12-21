@@ -9,15 +9,16 @@ This image deploys as one application, `qits-oci-postgresql-private`
 (`.config/qits/deployments.yml`). It sits on qits-private only. Every database on the platform is on
 it, whatever the exposure of the service that uses it.
 
-The public server `qits-oci-postgresql` is gone (qits-4323). The image keeps its old name,
-`qits/qits-oci-postgresql`.
+The public server `qits-oci-postgresql` is gone (qits-4323). The image is named after the
+application, `qits/qits-oci-postgresql-private`: the release check requires that the two names agree.
+Versions released before qits-4323 are under the old name, `qits/qits-oci-postgresql`.
 
 ## Lifecycle
 
 1. **Release request**: qits-projects folds the named branches onto `main`.
 2. **QA**: CI builds the fold. A red build stops the release.
 3. **Release**: qits-projects stamps a CalVer and tags the commit. CI builds the tag and pushes
-   `qits/qits-oci-postgresql:<version>`.
+   `qits/qits-oci-postgresql-private:<version>`.
 4. **Deploy**: qits-deployments deploys that version.
 
 ## Reaching it
